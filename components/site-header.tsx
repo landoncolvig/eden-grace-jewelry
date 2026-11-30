@@ -21,6 +21,12 @@ export default function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-40 bg-ink text-bench">
+      <div className="bg-rose text-white">
+        <p className="mx-auto max-w-storefront px-5 py-2 text-center font-spec text-[0.68rem] uppercase tracking-[0.14em] sm:px-8">
+          50% off sitewide <span aria-hidden="true">&middot;</span>{' '}
+          <span className="normal-case tracking-normal">Sale price shown beside the original</span>
+        </p>
+      </div>
       <div className="mx-auto flex max-w-storefront items-center justify-between gap-6 px-5 py-4 sm:px-8">
         <Link href="/" className="group flex shrink-0 items-center gap-2.5">
           <Logo

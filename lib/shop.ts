@@ -63,6 +63,8 @@ export type PricedAddOn = {
   qty: number;
   value: string;
   priceCents: number;
+  /** Regular price before the active sitewide sale. */
+  compareAtPriceCents: number;
   /** Part of the core spec rather than an option. Priced at 0. */
   required?: boolean;
 };
@@ -72,7 +74,9 @@ export type PricedLine = {
   name: string;
   qty: number;
   unitCents: number;
+  compareAtUnitCents: number;
   lineCents: number;
+  compareAtLineCents: number;
   weightOz: number;
   addOns: PricedAddOn[];
   description: string;
@@ -81,6 +85,8 @@ export type PricedLine = {
 export type PricedCart = {
   lines: PricedLine[];
   subtotalCents: number;
+  compareAtSubtotalCents: number;
+  discountCents: number;
   totalWeightOz: number;
   /** Ids the catalog did not recognise. Silently excluded from the total. */
   dropped: string[];
@@ -89,6 +95,7 @@ export type PricedCart = {
 };
 
 export const PRODUCTS: Product[] = catalog.PRODUCTS;
+export const SALE_PERCENT_OFF: number = catalog.SALE_PERCENT_OFF;
 export const FREE_SHIPPING_THRESHOLD_CENTS: number | null =
   catalog.FREE_SHIPPING_THRESHOLD_CENTS;
 export const FALLBACK_SHIPPING_CENTS: number = catalog.FALLBACK_SHIPPING_CENTS;
@@ -102,6 +109,7 @@ export const getAddOn = catalog.getAddOn as (
   addOnId: string,
 ) => AddOn | undefined;
 export const formatUSD = catalog.formatUSD as (cents: number) => string;
+export const salePriceCents = catalog.salePriceCents as (cents: number) => number;
 
 export const priceCart = pricing.priceCart as (
   lines: Array<{ slug: string; qty: number; addOns?: CartAddOn[] }>,

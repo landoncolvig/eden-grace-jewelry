@@ -11,7 +11,11 @@
  * without a build step. One file, imported twice, so the two halves cannot
  * drift apart.
  *
- * Prices are in cents. Weights are in ounces, including box and mailer.
+ * Prices are in cents. Product and add-on priceCents values are the regular
+ * prices so the storefront can show the original amount beside the current
+ * sale amount. The sale helper below is the single source of truth for both
+ * the browser and the Cloud Function. Weights are in ounces, including box
+ * and mailer.
  *
  * ── NAMES, DESCRIPTIONS, AND PRICES ARE JENNA'S (2026-08-03) ──
  * From her "Eden Grace Website Edits" doc. Ten pieces since she retired the
@@ -35,6 +39,21 @@
  *
  * Color ways and lengths differ per piece; neither is offered on every piece.
  */
+
+/**
+ * Sitewide sale, active until Jenna asks to end it.
+ *
+ * Keeping the percentage here instead of changing every catalog price makes
+ * the original prices available for strike-through display and keeps the
+ * sale reversible. The Cloud Function imports this same value before it
+ * creates a Square payment link, so checkout cannot drift from the storefront.
+ */
+const SALE_PERCENT_OFF = 50;
+
+/** @param {number} cents */
+function salePriceCents(cents) {
+  return Math.round(Number(cents) * (100 - SALE_PERCENT_OFF) / 100);
+}
 
 /**
  * @typedef {Object} AddOn
@@ -518,6 +537,7 @@ function formatUSD(cents) {
 
 module.exports = {
   PRODUCTS,
+  SALE_PERCENT_OFF,
   PARCEL_DIMS,
   FALLBACK_SHIPPING_CENTS,
   FREE_SHIPPING_THRESHOLD_CENTS,
@@ -525,5 +545,6 @@ module.exports = {
   getProduct,
   getMaxPurchaseQuantity,
   getAddOn,
+  salePriceCents,
   formatUSD,
 };

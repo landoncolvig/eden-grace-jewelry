@@ -80,7 +80,14 @@ def cover(im: Image.Image, w: int, h: int) -> Image.Image:
     return im.crop((left, top, left + w, top + h))
 
 
-def card(photo: Path, name: str, tagline: str, price: str | None, out: Path) -> None:
+def card(
+    photo: Path,
+    name: str,
+    tagline: str,
+    original_price: str | None,
+    sale_price: str | None,
+    out: Path,
+) -> None:
     canvas = Image.new("RGB", (W, H), BENCH)
     canvas.paste(cover(Image.open(photo).convert("RGB"), PHOTO_W, H), (0, 0))
 
@@ -113,9 +120,19 @@ def card(photo: Path, name: str, tagline: str, price: str | None, out: Path) -> 
         draw.text((text_x, y), line, font=f_tag, fill=INK_SOFT)
         y += 38
 
-    if price:
+    if original_price and sale_price:
         draw.line([(text_x, H - 150), (text_x + 74, H - 150)], fill=RULE, width=2)
-        draw.text((text_x, H - 126), price, font=font(SANS, 40), fill=ROSE)
+        price_y = H - 126
+        original_font = font(SANS, 29)
+        draw.text((text_x, price_y + 7), original_price, font=original_font, fill=INK_FAINT)
+        original_w = width_of(draw, original_price, original_font)
+        draw.line(
+            [(text_x - 2, price_y + 27), (text_x + original_w + 2, price_y + 27)],
+            fill=INK_FAINT,
+            width=2,
+        )
+        draw.text((text_x + original_w + 24, price_y), sale_price,
+                  font=font(SANS, 40), fill=ROSE)
         tracked(draw, (text_x, H - 68), "STRUNG BY HAND IN BEDFORD, TEXAS",
                 font(SANS, 17), INK_FAINT, 1.9)
     else:
@@ -127,8 +144,17 @@ def card(photo: Path, name: str, tagline: str, price: str | None, out: Path) -> 
     print(f"  {out.relative_to(ROOT)}  {out.stat().st_size // 1024} KB")
 
 
-def catalog() -> list[dict]:
-    js = "console.log(JSON.stringify(require('./shared/catalog.js').PRODUCTS))"
+def catalog() -> dict:
+    js = """
+const catalog = require('./shared/catalog.js');
+console.log(JSON.stringify({
+  products: catalog.PRODUCTS,
+  salePercent: catalog.SALE_PERCENT_OFF,
+  salePrices: Object.fromEntries(
+    catalog.PRODUCTS.map((product) => [product.slug, catalog.salePriceCents(product.priceCents)]),
+  ),
+}));
+"""
     raw = subprocess.run(["node", "-e", js], cwd=ROOT, capture_output=True,
                          text=True, check=True).stdout
     return json.loads(raw)
@@ -136,20 +162,23 @@ def catalog() -> list[dict]:
 
 def main() -> None:
     print("OG cards:")
-    for p in catalog():
+    data = catalog()
+    for p in data["products"]:
         card(PRODUCTS_DIR / f"{p['image']}.webp", p["name"], p["tagline"],
-             f"${p['priceCents'] // 100}", OUT / f"{p['slug']}.jpg")
+             f"${p['priceCents'] / 100:g}",
+             f"${data['salePrices'][p['slug']] / 100:g} · {data['salePercent']}% OFF",
+             OUT / f"{p['slug']}.jpg")
 
     card(PRODUCTS_DIR / "eden-brown-horseshoe-hero.webp",
          "Necklaces strung one at a time",
          "Beaded gemstone strands and monogram necklaces, made to order in small batches.",
-         None, OUT / "default.jpg")
+         None, None, OUT / "default.jpg")
 
     # Her portrait, not a necklace. The about page is the page about her.
     card(ROOT / "public" / "portrait" / "jenna.webp",
          "Hi, I\u2019m Jenna",
          "I make beaded necklaces one at a time, strung by hand in Bedford, Texas.",
-         None, OUT / "about.jpg")
+         None, None, OUT / "about.jpg")
 
 
 if __name__ == "__main__":

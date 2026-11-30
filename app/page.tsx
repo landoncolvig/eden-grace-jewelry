@@ -3,7 +3,8 @@ import Image from 'next/image';
 import Hero from '@/components/hero';
 import EmailSignup from '@/components/email-signup';
 import { HomeJsonLd } from '@/components/structured-data';
-import { PRODUCTS, formatUSD, photo } from '@/lib/shop';
+import SalePrice from '@/components/sale-price';
+import { PRODUCTS, photo, salePriceCents } from '@/lib/shop';
 
 // A real sequence with real waiting in between, which is why it is numbered.
 // The order carries information the buyer needs: when they can still change
@@ -75,10 +76,13 @@ export default function Home() {
                     </p>
                   )}
 
-                  <div className="mt-4 flex items-baseline justify-between">
-                    <span className="font-spec text-base tabular-nums text-rose">
-                      {formatUSD(product.priceCents)}
-                    </span>
+                  <div className="mt-4 flex items-baseline justify-between gap-3">
+                    <SalePrice
+                      originalCents={product.priceCents}
+                      saleCents={salePriceCents(product.priceCents)}
+                      className="font-spec text-base tabular-nums"
+                      originalClassName="text-sm text-ink-faint"
+                    />
                     <span className="font-spec text-[0.7rem] uppercase tracking-[0.16em] text-ink-faint transition-colors group-hover:text-rose">
                       Make one &rarr;
                     </span>

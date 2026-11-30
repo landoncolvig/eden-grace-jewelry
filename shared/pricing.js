@@ -16,6 +16,7 @@ const {
   getProduct,
   getMaxPurchaseQuantity,
   getAddOn,
+  salePriceCents,
   MAX_QTY_PER_LINE,
   FREE_SHIPPING_THRESHOLD_CENTS,
 } = require('./catalog.js');
@@ -55,11 +56,13 @@ function sanitizeText(value, maxLength) {
  * @returns {{
  *   lines: Array<{
  *     slug: string, name: string, qty: number,
- *     unitCents: number, lineCents: number, weightOz: number,
- *     addOns: Array<{id: string, label: string, qty: number, value: string, priceCents: number}>,
+ *     unitCents: number, compareAtUnitCents: number,
+ *     lineCents: number, compareAtLineCents: number, weightOz: number,
+ *     addOns: Array<{id: string, label: string, qty: number, value: string,
+ *       priceCents: number, compareAtPriceCents: number}>,
  *     description: string
  *   }>,
- *   subtotalCents: number,
+ *   subtotalCents: number, compareAtSubtotalCents: number, discountCents: number,
  *   totalWeightOz: number,
  *   dropped: string[]
  * }}
@@ -74,6 +77,8 @@ function priceCart(rawLines) {
     return {
       lines: [],
       subtotalCents: 0,
+      compareAtSubtotalCents: 0,
+      discountCents: 0,
       totalWeightOz: 0,
       dropped: ['cart was not a list'],
       missingRequired: [],
@@ -146,7 +151,8 @@ function priceCart(rawLines) {
         label: addOn.label,
         qty: addOnQty,
         value,
-        priceCents: addOn.priceCents * addOnQty,
+        priceCents: salePriceCents(addOn.priceCents) * addOnQty,
+        compareAtPriceCents: addOn.priceCents * addOnQty,
         weightOz: addOn.weightOz * addOnQty,
         required: Boolean(addOn.required),
         choices: addOn.choices,
@@ -166,30 +172,48 @@ function priceCart(rawLines) {
     const addOnCents = resolvedAddOns.reduce((sum, a) => sum + a.priceCents, 0);
     const addOnWeight = resolvedAddOns.reduce((sum, a) => sum + a.weightOz, 0);
 
-    const unitCents = product.priceCents + addOnCents;
+    const compareAtAddOnCents = resolvedAddOns.reduce(
+      (sum, a) => sum + a.compareAtPriceCents,
+      0,
+    );
+    const compareAtUnitCents = product.priceCents + compareAtAddOnCents;
+    const unitCents = salePriceCents(product.priceCents) + addOnCents;
 
     lines.push({
       slug: product.slug,
       name: product.name,
       qty,
       unitCents,
+      compareAtUnitCents,
       lineCents: unitCents * qty,
+      compareAtLineCents: compareAtUnitCents * qty,
       weightOz: (product.weightOz + addOnWeight) * qty,
-      addOns: resolvedAddOns.map(({ id, label, qty: q, value, priceCents, required }) => ({
-        id,
-        label,
-        qty: q,
-        value,
-        priceCents,
-        required,
-      })),
+      addOns: resolvedAddOns.map(
+        ({ id, label, qty: q, value, priceCents, compareAtPriceCents, required }) => ({
+          id,
+          label,
+          qty: q,
+          value,
+          priceCents,
+          compareAtPriceCents,
+          required,
+        }),
+      ),
       description: describeLine(product, resolvedAddOns),
     });
   }
 
+  const subtotalCents = lines.reduce((sum, l) => sum + l.lineCents, 0);
+  const compareAtSubtotalCents = lines.reduce(
+    (sum, l) => sum + l.compareAtLineCents,
+    0,
+  );
+
   return {
     lines,
-    subtotalCents: lines.reduce((sum, l) => sum + l.lineCents, 0),
+    subtotalCents,
+    compareAtSubtotalCents,
+    discountCents: compareAtSubtotalCents - subtotalCents,
     totalWeightOz: lines.reduce((sum, l) => sum + l.weightOz, 0),
     dropped,
     missingRequired,

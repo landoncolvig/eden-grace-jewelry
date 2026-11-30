@@ -2,8 +2,16 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 
-const { PRODUCTS } = require('../../shared/catalog.js');
+const { PRODUCTS, SALE_PERCENT_OFF, salePriceCents } = require('../../shared/catalog.js');
 const { priceCart } = require('../../shared/pricing.js');
+
+test('the active sale takes 50% off every catalog price', () => {
+  assert.equal(SALE_PERCENT_OFF, 50);
+  for (const product of PRODUCTS) {
+    assert.equal(salePriceCents(product.priceCents), product.priceCents / 2);
+  }
+  assert.equal(salePriceCents(300), 150);
+});
 
 test('every necklace except The Capri, The Emmy, and The Ellie offers a $3 toggle clasp', () => {
   // Pinned on purpose. A product silently vanishing from the catalog is worth
@@ -42,9 +50,12 @@ test('server pricing adds the toggle clasp to the line total and work order', ()
   ]);
 
   assert.deepEqual(priced.missingRequired, []);
-  assert.equal(priced.subtotalCents, 5100);
-  assert.equal(priced.lines[0].unitCents, 5100);
-  assert.equal(priced.lines[0].addOns.find((addOn) => addOn.id === 'toggle-clasp').priceCents, 300);
+  assert.equal(priced.subtotalCents, 2550);
+  assert.equal(priced.compareAtSubtotalCents, 5100);
+  assert.equal(priced.discountCents, 2550);
+  assert.equal(priced.lines[0].unitCents, 2550);
+  assert.equal(priced.lines[0].compareAtUnitCents, 5100);
+  assert.equal(priced.lines[0].addOns.find((addOn) => addOn.id === 'toggle-clasp').priceCents, 150);
   assert.match(priced.lines[0].description, /Toggle clasp/);
 });
 
@@ -75,9 +86,11 @@ test('The Eden offers a $3 horseshoe charm priced by the server', () => {
   ]);
 
   assert.deepEqual(priced.missingRequired, []);
-  assert.equal(priced.subtotalCents, 5100);
-  assert.equal(priced.lines[0].unitCents, 5100);
-  assert.equal(priced.lines[0].addOns.find((addOn) => addOn.id === 'horseshoe-charm').priceCents, 300);
+  assert.equal(priced.subtotalCents, 2550);
+  assert.equal(priced.compareAtSubtotalCents, 5100);
+  assert.equal(priced.lines[0].unitCents, 2550);
+  assert.equal(priced.lines[0].compareAtUnitCents, 5100);
+  assert.equal(priced.lines[0].addOns.find((addOn) => addOn.id === 'horseshoe-charm').priceCents, 150);
   assert.match(priced.lines[0].description, /Horseshoe charm/);
 });
 
@@ -106,9 +119,10 @@ test('The Ellie has three required colors, keeps its existing price, and has no 
       { slug: 'the-ellie', qty: 1, addOns: [{ id: 'colour', value: choice }] },
     ]);
     assert.deepEqual(priced.missingRequired, []);
-    assert.equal(priced.subtotalCents, 5000);
+    assert.equal(priced.subtotalCents, 2500);
+    assert.equal(priced.compareAtSubtotalCents, 5000);
     assert.equal(priced.totalWeightOz, 4);
-    assert.equal(priced.lines[0].unitCents, 5000);
+    assert.equal(priced.lines[0].unitCents, 2500);
     assert.match(priced.lines[0].description, new RegExp(`Color Ways: ${choice}`));
   }
 
@@ -125,7 +139,7 @@ test('The Ellie has three required colors, keeps its existing price, and has no 
       ],
     },
   ]);
-  assert.equal(removedClasp.subtotalCents, 5000);
+  assert.equal(removedClasp.subtotalCents, 2500);
   assert.equal(
     removedClasp.lines[0].addOns.find((addOn) => addOn.id === 'toggle-clasp'),
     undefined,
@@ -188,7 +202,7 @@ test('The Emmy is fixed at 16 inches with two colors and an optional clover char
   ]);
 
   assert.deepEqual(green.missingRequired, []);
-  assert.equal(green.subtotalCents, 4500);
+  assert.equal(green.subtotalCents, 2250);
   assert.equal(green.lines[0].description, 'Color Ways: Green');
   assert.ok(green.dropped.some((message) => message.includes('unknown add-on for the-emmy: length')));
   assert.ok(green.dropped.some((message) => message.includes('unknown add-on for the-emmy: toggle-clasp')));
@@ -204,7 +218,8 @@ test('The Emmy is fixed at 16 inches with two colors and an optional clover char
     },
   ]);
   assert.deepEqual(neutralPurple.missingRequired, []);
-  assert.equal(neutralPurple.subtotalCents, 4800);
+  assert.equal(neutralPurple.subtotalCents, 2400);
+  assert.equal(neutralPurple.compareAtSubtotalCents, 4800);
   assert.match(neutralPurple.lines[0].description, /Color Ways: Neutral Purple/);
   assert.match(neutralPurple.lines[0].description, /18k gold-plated clover charm/);
 
@@ -264,7 +279,8 @@ test('The Abigail is priced from the shared catalog and capped at five total', (
     priced.lines.map((line) => line.qty),
     [3, 2],
   );
-  assert.equal(priced.subtotalCents, 24000);
+  assert.equal(priced.subtotalCents, 12000);
+  assert.equal(priced.compareAtSubtotalCents, 24000);
   assert.equal(priced.totalWeightOz, 11);
   assert.ok(priced.dropped.some((message) => message.includes('quantity reduced to 5')));
 });
@@ -290,7 +306,8 @@ test('The Faith is a fixed 16 inch $45 necklace with a $3 toggle option', () => 
   ]);
 
   assert.deepEqual(priced.missingRequired, []);
-  assert.equal(priced.subtotalCents, 4800);
+  assert.equal(priced.subtotalCents, 2400);
+  assert.equal(priced.compareAtSubtotalCents, 4800);
   assert.equal(priced.totalWeightOz, 2.2);
   assert.match(priced.lines[0].description, /Toggle clasp/);
 });
@@ -320,7 +337,8 @@ test('The Bella is a $40 Afghan serpentine necklace with a $3 toggle option', ()
   ]);
 
   assert.deepEqual(priced.missingRequired, []);
-  assert.equal(priced.subtotalCents, 4300);
+  assert.equal(priced.subtotalCents, 2150);
+  assert.equal(priced.compareAtSubtotalCents, 4300);
   assert.equal(priced.totalWeightOz, 2.2);
   assert.match(priced.lines[0].description, /Toggle clasp/);
 });
@@ -359,7 +377,8 @@ test('The Capri is $40, requires blue or pink, and has no toggle option', () => 
     },
   ]);
   assert.deepEqual(blue.missingRequired, []);
-  assert.equal(blue.subtotalCents, 4000);
+  assert.equal(blue.subtotalCents, 2000);
+  assert.equal(blue.compareAtSubtotalCents, 4000);
   assert.equal(blue.totalWeightOz, 2.2);
   assert.match(blue.lines[0].description, /Color Ways: Blue/);
   assert.doesNotMatch(blue.lines[0].description, /Toggle clasp/);
@@ -369,6 +388,6 @@ test('The Capri is $40, requires blue or pink, and has no toggle option', () => 
     { slug: 'the-capri', qty: 1, addOns: [{ id: 'colour', value: 'Pink' }] },
   ]);
   assert.deepEqual(pink.missingRequired, []);
-  assert.equal(pink.subtotalCents, 4000);
+  assert.equal(pink.subtotalCents, 2000);
   assert.match(pink.lines[0].description, /Color Ways: Pink/);
 });

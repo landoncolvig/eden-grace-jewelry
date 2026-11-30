@@ -20,6 +20,7 @@ import {
   isTexasZip,
   calculateTexasSalesTaxCents,
 } from '@/lib/shop';
+import SalePrice from './sale-price';
 
 type Quote = {
   cents: number;
@@ -158,9 +159,12 @@ export default function CartView() {
                 <li key={raw?.key ?? line.slug} className="py-6">
                   <div className="flex items-baseline justify-between gap-4">
                     <h2 className="font-display text-lg">{line.name}</h2>
-                    <span className="shrink-0 font-spec tabular-nums">
-                      {formatUSD(line.lineCents)}
-                    </span>
+                    <SalePrice
+                      originalCents={line.compareAtLineCents}
+                      saleCents={line.lineCents}
+                      className="shrink-0 font-spec tabular-nums"
+                      originalClassName="text-sm text-ink-faint"
+                    />
                   </div>
 
                   {/* The work order, carried through from the configurator.
@@ -291,8 +295,13 @@ export default function CartView() {
 
             <div className="border-t border-rule px-6 py-5 font-spec text-sm">
               <div className="flex justify-between gap-4 py-1">
-                <span className="text-ink-soft">Subtotal</span>
-                <span className="tabular-nums">{formatUSD(priced.subtotalCents)}</span>
+                <span className="text-ink-soft">Sale subtotal</span>
+                <SalePrice
+                  originalCents={priced.compareAtSubtotalCents}
+                  saleCents={priced.subtotalCents}
+                  className="tabular-nums"
+                  originalClassName="text-xs text-ink-faint"
+                />
               </div>
               <div className="flex justify-between gap-4 py-1">
                 <span className="text-ink-soft">Shipping</span>

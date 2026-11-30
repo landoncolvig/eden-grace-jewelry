@@ -4,16 +4,17 @@ import { useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import {
-  formatUSD,
   getMaxPurchaseQuantity,
   photo,
   priceCart,
+  salePriceCents,
   type AddOn,
   type CartAddOn,
   type Product,
 } from '@/lib/shop';
 import { useCart } from './cart-context';
 import { trackViewItem, trackAddToCart } from '@/lib/analytics';
+import SalePrice from './sale-price';
 
 /**
  * The order sheet.
@@ -107,7 +108,7 @@ export default function Configurator({ product }: { product: Product }) {
   // product report compares the pieces to each other rather than to
   // whatever the visitor happened to configure.
   useEffect(() => {
-    trackViewItem(product.slug, product.name, product.priceCents);
+    trackViewItem(product.slug, product.name, salePriceCents(product.priceCents));
   }, [product.slug, product.name, product.priceCents]);
 
   function addToCart() {
@@ -305,9 +306,13 @@ export default function Configurator({ product }: { product: Product }) {
                         className="flex w-full items-baseline justify-between gap-4 text-left"
                       >
                         <span className="text-sm">{addOn.label}</span>
-                        <span className="shrink-0 font-spec text-sm tabular-nums text-ink-soft">
-                          +{formatUSD(addOn.priceCents)}
-                        </span>
+                        <SalePrice
+                          originalCents={addOn.priceCents}
+                          saleCents={salePriceCents(addOn.priceCents)}
+                          className="shrink-0 font-spec text-sm tabular-nums"
+                          originalClassName="text-xs text-ink-faint"
+                          saleClassName="text-ink-soft"
+                        />
                       </button>
                       <p className="mt-1 text-sm text-ink-soft">{addOn.note}</p>
 
@@ -415,7 +420,13 @@ export default function Configurator({ product }: { product: Product }) {
 
               <div className="flex justify-between gap-4 border-b border-rule py-1.5 pb-3">
                 <dt className="text-ink-soft">Base</dt>
-                <dd className="tabular-nums">{formatUSD(product.priceCents)}</dd>
+                <dd>
+                  <SalePrice
+                    originalCents={product.priceCents}
+                    saleCents={salePriceCents(product.priceCents)}
+                    className="tabular-nums"
+                  />
+                </dd>
               </div>
 
               {line && line.addOns.some((a) => !a.required) ? (
@@ -430,8 +441,14 @@ export default function Configurator({ product }: { product: Product }) {
                           <span className="block truncate text-xs text-ink-faint">{a.value}</span>
                         )}
                       </dt>
-                      <dd className="shrink-0 tabular-nums text-sage">
-                        +{formatUSD(a.priceCents)}
+                      <dd className="shrink-0">
+                        <SalePrice
+                          originalCents={a.compareAtPriceCents}
+                          saleCents={a.priceCents}
+                          className="tabular-nums"
+                          originalClassName="text-xs text-ink-faint"
+                          saleClassName="text-sage"
+                        />
                       </dd>
                     </div>
                   ))
@@ -476,10 +493,13 @@ export default function Configurator({ product }: { product: Product }) {
               </div>
 
               <div className="mt-5 flex items-baseline justify-between border-t border-ink pt-4">
-                <span className="font-display text-lg">Total</span>
-                <span className="font-spec text-xl tabular-nums">
-                  {formatUSD(line?.lineCents ?? product.priceCents)}
-                </span>
+                <span className="font-display text-lg">Sale total</span>
+                <SalePrice
+                  originalCents={line?.compareAtLineCents ?? product.priceCents}
+                  saleCents={line?.lineCents ?? salePriceCents(product.priceCents)}
+                  className="font-spec text-xl tabular-nums"
+                  originalClassName="text-sm text-ink-faint"
+                />
               </div>
               <p className="mt-1.5 text-right font-spec text-xs text-ink-faint">
                 plus USPS, quoted at checkout

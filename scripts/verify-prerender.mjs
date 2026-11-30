@@ -24,7 +24,7 @@ import path from 'node:path';
 const require = createRequire(import.meta.url);
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const OUT = path.join(ROOT, 'out');
-const { PRODUCTS, formatUSD } = require(path.join(ROOT, 'shared', 'catalog.js'));
+const { PRODUCTS, formatUSD, salePriceCents } = require(path.join(ROOT, 'shared', 'catalog.js'));
 
 /** Strip <script> bodies. A measurement ID or an RSC payload is not content. */
 const visible = (html) => html.replace(/<script[\s\S]*?<\/script>/gi, '');
@@ -58,8 +58,10 @@ for (const product of PRODUCTS) {
     new RegExp(`<h1[^>]*>[\\s\\S]{0,200}?${product.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i').test(body));
   check(route, html, 'no <img>', /<img[\s>]/i.test(body));
   check(route, html, 'no alt text on any <img>', /<img[^>]+alt="[^"]+"/i.test(body));
-  check(route, html, `price ${formatUSD(product.priceCents)} not in HTML`,
+  check(route, html, `original price ${formatUSD(product.priceCents)} not in HTML`,
     body.includes(formatUSD(product.priceCents)));
+  check(route, html, `sale price ${formatUSD(salePriceCents(product.priceCents))} not in HTML`,
+    body.includes(formatUSD(salePriceCents(product.priceCents))));
   check(route, html, 'description not in HTML',
     body.includes(product.description.slice(0, 40)));
 
@@ -73,7 +75,7 @@ for (const product of PRODUCTS) {
   check(route, html, 'no Product JSON-LD',
     /application\/ld\+json/i.test(html) && /"@type":"Product"/.test(html));
   check(route, html, 'JSON-LD price does not match the catalog',
-    new RegExp(`"price":"${(product.priceCents / 100).toFixed(2)}"`).test(html));
+    new RegExp(`"price":"${(salePriceCents(product.priceCents) / 100).toFixed(2)}"`).test(html));
 }
 
 for (const [route, needles] of [

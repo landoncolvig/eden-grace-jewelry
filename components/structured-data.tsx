@@ -1,4 +1,4 @@
-import { PRODUCTS, photo, type Product } from '@/lib/shop';
+import { PRODUCTS, photo, salePriceCents, type Product } from '@/lib/shop';
 
 /**
  * Schema.org JSON-LD.
@@ -71,7 +71,7 @@ export function ProductJsonLd({ product }: { product: Product }) {
           url: `${SITE}/product/${product.slug}/`,
           // Priced from the catalog in cents so this never rounds differently
           // to the Square charge.
-          price: (product.priceCents / 100).toFixed(2),
+          price: (salePriceCents(product.priceCents) / 100).toFixed(2),
           priceCurrency: 'USD',
           // Made to order, so the piece is available whether or not one is
           // finished. The lead time is what actually varies and it is stated.
