@@ -13,20 +13,23 @@ test('the active sale takes 50% off every catalog price', () => {
   assert.equal(salePriceCents(300), 150);
 });
 
-test('every necklace except The Capri, The Emmy, and The Ellie offers a $3 toggle clasp', () => {
+test('only necklaces without a built-in or retired clasp option offer a $3 toggle add-on', () => {
   // Pinned on purpose. A product silently vanishing from the catalog is worth
-  // one deliberate test edit to notice. Ten since Jenna retired the Chunky
+  // one deliberate test edit to notice. Eleven since Jenna retired the Chunky
   // Monogram on 2026-08-03 and added The Ellie, The Abigail, The Faith, The
-  // Bella, and The Capri.
-  assert.equal(PRODUCTS.length, 10);
+  // Bella, The Capri, and The Sienna.
+  assert.equal(PRODUCTS.length, 11);
+
+  const withoutToggleAddOn = new Set([
+    'the-capri',
+    'the-emmy',
+    'the-ellie',
+    'the-sienna',
+  ]);
 
   for (const product of PRODUCTS) {
     const clasp = product.addOns.find((addOn) => addOn.id === 'toggle-clasp');
-    if (
-      product.slug === 'the-capri' ||
-      product.slug === 'the-emmy' ||
-      product.slug === 'the-ellie'
-    ) {
+    if (withoutToggleAddOn.has(product.slug)) {
       assert.equal(clasp, undefined);
       continue;
     }
@@ -34,6 +37,29 @@ test('every necklace except The Capri, The Emmy, and The Ellie offers a $3 toggl
     assert.equal(clasp.label, 'Toggle clasp');
     assert.equal(clasp.priceCents, 300);
   }
+});
+
+test('The Sienna is a $50 necklace with an included toggle and a $25 sale price', () => {
+  const sienna = PRODUCTS.find((product) => product.slug === 'the-sienna');
+  assert.ok(sienna);
+  assert.equal(sienna.name, 'The Sienna');
+  assert.equal(sienna.description, 'Chunky brown beads with a gold toggle clasp');
+  assert.equal(sienna.priceCents, 5000);
+  assert.equal(salePriceCents(sienna.priceCents), 2500);
+  assert.equal(sienna.weightOz, 3.2);
+  assert.equal(sienna.image, 'sienna-chunky-brown-toggle');
+  assert.equal(sienna.gallery.length, 0);
+  assert.equal(Object.hasOwn(sienna, 'material'), false);
+  assert.equal(Object.hasOwn(sienna, 'size'), false);
+  assert.equal(sienna.addOns.length, 0);
+
+  const priced = priceCart([{ slug: 'the-sienna', qty: 1, addOns: [] }]);
+  assert.deepEqual(priced.missingRequired, []);
+  assert.equal(priced.subtotalCents, 2500);
+  assert.equal(priced.compareAtSubtotalCents, 5000);
+  assert.equal(priced.discountCents, 2500);
+  assert.equal(priced.totalWeightOz, 3.2);
+  assert.equal(priced.lines[0].description, 'Chunky brown beads with a gold toggle clasp');
 });
 
 test('server pricing adds the toggle clasp to the line total and work order', () => {

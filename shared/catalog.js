@@ -18,9 +18,9 @@
  * and mailer.
  *
  * ── NAMES, DESCRIPTIONS, AND PRICES ARE JENNA'S (2026-08-03) ──
- * From her "Eden Grace Website Edits" doc. Ten pieces since she retired the
- * Chunky Monogram, with The Ellie, The Abigail, The Faith, The Bella, and The
- * Capri added afterward.
+ * From her "Eden Grace Website Edits" doc. Eleven pieces since she retired the
+ * Chunky Monogram, with The Ellie, The Abigail, The Faith, The Bella, The
+ * Capri, and The Sienna added afterward.
  * The names and the wording of what each piece is are hers and should not be
  * "improved".
  *
@@ -326,6 +326,20 @@ const PRODUCTS = [
     // One fixed 18 inch strand in one color way, so neither picker applies.
     // The description carries the length instead.
     addOns: [TOGGLE_CLASP],
+  },
+  {
+    slug: 'the-sienna',
+    name: 'The Sienna',
+    tagline: 'Chunky brown beads with a gold toggle clasp',
+    description: 'Chunky brown beads with a gold toggle clasp',
+    priceCents: 5000,
+    weightOz: 3.2,
+    leadTime: 'Ships in 5 to 7 days',
+    swatch: '#7A3F38',
+    image: 'sienna-chunky-brown-toggle',
+    gallery: [],
+    // The toggle clasp is part of the finished necklace, not an add-on.
+    addOns: [],
   },
   {
     slug: 'the-ellie',

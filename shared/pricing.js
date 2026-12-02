@@ -226,7 +226,9 @@ function priceCart(rawLines) {
  * the add-on names.
  */
 function describeLine(product, resolvedAddOns) {
-  if (resolvedAddOns.length === 0) return product.material;
+  // Some pieces deliberately omit a material claim. Their work order still
+  // needs a readable note, and Square requires the note to be a string.
+  if (resolvedAddOns.length === 0) return product.material || product.description;
 
   // Required specs first: the word a necklace reads is the headline of the
   // work order, not one option among five.
